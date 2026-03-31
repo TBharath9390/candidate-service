@@ -1,0 +1,233 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Candidate {
+  id           String  @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String  @unique
+  phone        String?
+  linkedinUrl  String?
+  portfolioUrl String?
+
+  currentTitle      String?
+  currentCompany    String?
+  currentLocation   String?
+  preferredLocation String?
+  totalExpYears     Float?
+  noticePeriodDays  Int?
+  currentSalary     Float?
+  expectedSalary    Float?
+  salaryType        String?
+
+  source     CandidateSource @default(MANUAL)
+  sourceNote String?
+
+  isActive    Boolean @default(true)
+  isBlocked   Boolean @default(false)
+  blockReason String?
+
+  createdById String
+
+  tags    CandidateTag[]
+  skills  CandidateSkill[]
+  resumes ResumeFile[]
+  dedup   CandidateDedupRecord[]
+  files   CandidateFile[]
+  comms   CandidateCommunication[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+  @@index([isActive, isBlocked])
+  @@index([source])
+}
+
+model CandidateTag {
+  id          String    @id @default(uuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  tag         String
+
+  @@unique([candidateId, tag])
+  @@index([tag])
+}
+
+model CandidateSkill {
+  id          String    @id @default(uuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  skill       String
+  category    String?
+  yearsExp    Float?
+  proficiency String?
+  isVerified  Boolean @default(false)
+  source      String  @default("PARSED")
+
+  @@unique([candidateId, skill])
+  @@index([skill])
+}
+
+model ResumeFile {
+  id          String    @id @default(uuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  bucket     String
+  key        String
+  url        String
+  fileName   String
+  mimeType   String
+  fileSizeKb Int?
+  checksum   String?
+
+  version  Int     @default(1)
+  isActive Boolean @default(true)
+
+  parseStatus ResumeParseStatus @default(PENDING)
+  parsedAt    DateTime?
+  parseError  String?
+  parsedData  Json?
+
+  esIndexed   Boolean   @default(false)
+  esIndexedAt DateTime?
+
+  uploadedById String
+
+  createdAt DateTime @default(now())
+
+  @@index([candidateId, isActive])
+  @@index([parseStatus])
+  @@index([checksum])
+}
+
+model CandidateDedupRecord {
+  id          String    @id @default(uuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  suspectedDuplicateId String
+  confidence           DedupConfidence
+  matchedOn            String[]
+
+  status       DedupStatus @default(PENDING)
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolution   String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([candidateId, suspectedDuplicateId])
+  @@index([candidateId, status])
+}
+
+model CandidateFile {
+  id          String    @id @default(uuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  bucket     String
+  key        String
+  url        String
+  fileName   String
+  mimeType   String
+  fileSizeKb Int?
+  purpose    CandidateFilePurpose
+  isActive   Boolean              @default(true)
+
+  uploadedById String
+
+  createdAt DateTime @default(now())
+
+  @@index([candidateId, purpose])
+}
+
+model CandidateCommunication {
+  id          String    @id @default(uuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  channel   CommChannel
+  direction CommDirection @default(OUTBOUND)
+  subject   String?
+  body      String?
+  sentAt    DateTime      @default(now())
+  status    CommStatus    @default(SENT)
+
+  isSystemGenerated Boolean @default(false)
+  errorMessage      String?
+  sentById          String?
+
+  createdAt DateTime @default(now())
+
+  @@index([candidateId])
+  @@index([sentAt])
+}
+
+enum CandidateSource {
+  MANUAL
+  PORTAL
+  REFERRAL
+  LINKEDIN
+  AGENCY
+  WALK_IN
+  OTHER
+}
+
+enum ResumeParseStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  FAILED
+  SKIPPED
+}
+
+enum DedupConfidence {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum DedupStatus {
+  PENDING
+  MERGED
+  DISMISSED
+}
+
+enum CandidateFilePurpose {
+  COVER_LETTER
+  ID_PROOF
+  EXPERIENCE_LETTER
+  PORTFOLIO
+  OTHER
+}
+
+enum CommChannel {
+  EMAIL
+  PHONE
+  SMS
+  WHATSAPP
+  IN_APP
+  OTHER
+}
+
+enum CommDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum CommStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  BOUNCED
+}
