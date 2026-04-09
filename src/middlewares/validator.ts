@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodSchema } from 'zod';
-import { ZodError } from 'zod';
+import { ZodSchema, ZodError } from 'zod';
 
 interface ValidationSchemas {
   body?: ZodSchema;
@@ -8,8 +7,14 @@ interface ValidationSchemas {
   params?: ZodSchema;
 }
 
+interface ValidatedRequest extends Request {
+  validatedBody?: any;
+  validatedQuery?: any;
+  validatedParams?: any;
+}
+
 export const validateRequest = (schemas: ValidationSchemas) => {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return (req: ValidatedRequest, res: Response, next: NextFunction) => {
     try {
       if (schemas.body) {
         req.validatedBody = schemas.body.parse(req.body);
@@ -23,7 +28,7 @@ export const validateRequest = (schemas: ValidationSchemas) => {
       return next();
     } catch (error: unknown) {
       if (error instanceof ZodError) {
-        const formatted = (error as ZodError<any>).issues.map((issue) => ({
+        const formatted = error.issues.map((issue) => ({
           field: issue.path?.[0]?.toString() || 'unknown',
           message: issue.message,
           code: issue.code,

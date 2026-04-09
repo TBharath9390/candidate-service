@@ -1,11 +1,13 @@
+import { ParsedQs } from 'qs';
+
 declare global {
   namespace Express {
     interface Request {
-      validatedBody: any;
-      validatedQuery: any;
-      validatedParams: any;
-      file: any;
-      user: {
+      validatedBody?: any;
+      validatedQuery?: any;
+      validatedParams?: any;
+      file?: any;
+      user?: {
         id: string;
         isActive: boolean;
         createdById: string | null;

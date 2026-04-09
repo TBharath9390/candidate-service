@@ -1,15 +1,11 @@
-import { Router } from "express";
-import resumeRoutes from "./resume/resume.routes";
-import candidateRoutes from "./candidate/candidate.routes";
-
+import { Router } from 'express';
+import candidateRoutes from './candidate/candidate.routes';
 
 const router = Router();
 
-// /api/candidates
+// ✅ Connect candidate module
 router.use('/candidates', candidateRoutes);
 
-// /api/resumes
-router.use('/resumes', resumeRoutes);
-
-
 export default router;
+
+

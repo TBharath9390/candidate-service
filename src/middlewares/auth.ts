@@ -1,6 +1,6 @@
-import { env } from '@/config/env';
-import { prisma } from '@/config/prisma';
-import { verifyAccessToken } from '@/utils/jwt';
+import { env } from '../config/env';
+import { prisma } from '../config/prisma';
+import { verifyAccessToken } from '../utils/jwt';
 import axios from 'axios';
 // import prisma from "@/utils/prisma/client";
 import { Request, Response, NextFunction } from 'express';
@@ -67,34 +67,13 @@ export const authenticateUser = async (req: Request, res: Response, next: NextFu
     }
 
     // Check if user exists and is active
-    // const user = await prisma.user.findUnique({
-    //   where: { id: decoded.userId },
-    // });
+    //const user = await prisma.user.findUnique({
+      //where: { id: decoded.userId },
+     //});
 
-    let user = null;
-
-    try {
-      const resp = await axios.get(env.BASE_URL + '/core/api/users/me');
-
-      user = resp.data.data;
-      if (!user) {
-        res.status(401).json({
-          success: false,
-          message: 'User not found',
-          code: 'USER_NOT_FOUND',
-        });
-        return;
-      }
-    } catch (error) {
-      console.error('User not found:', error);
-      res.status(401).json({
-        success: false,
-        message: 'User not found',
-        code: 'USER_NOT_FOUND',
-      });
-      return;
-    }
-
+    //let user = decoded;
+let user: any = null;
+  
     if (!user) {
       res.status(401).json({
         success: false,
@@ -103,8 +82,7 @@ export const authenticateUser = async (req: Request, res: Response, next: NextFu
       });
       return;
     }
-
-    if (!user.isActive) {
+if (!user.isActive) {
       res.status(403).json({
         success: false,
         message: 'Account is deactivated',
@@ -113,8 +91,8 @@ export const authenticateUser = async (req: Request, res: Response, next: NextFu
       return;
     }
 
-    // Attach user to request
-    req.user = user;
+    //Attach user to request
+    (req as any).user = user;
     next();
   } catch (error) {
     console.error('Authentication error:', error);
